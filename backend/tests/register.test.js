@@ -562,7 +562,15 @@ describe('POST /register', () => {
             message: 'Internal server error'
         });
     });
+    it('should return 413 when request body exceeds the size limit', async () => {
+        const response = await request(app)
+            .post('/register')
+            .send({
+                username: 'a'.repeat(200_000)
+            });
 
+        expect(response.status).toBe(413);
+    });
 });
 
 afterAll(async () => {
