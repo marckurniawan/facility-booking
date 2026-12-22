@@ -15,7 +15,7 @@
 
 #### Input Validation
 - Validates input types, formats, and constraints before invoking bcrypt to reject invalid requests early and avoid unnecessary CPU consumption from password hashing.
-- Database constraints enforce integrity rules defined in the schema, including preventing overlapping bookings and duplicate records. However, the schema does not validate email format or require an @ character, so this validation depends on application-level checks.
+- Database constraints enforce integrity rules defined in the schema, including preventing overlapping bookings and duplicate usernames and emails. However, the schema does not validate email format or require an @ character, so this validation depends on application-level checks.
 - Uses an allowlist to explicitly define which JSON request-body fields are accepted, preventing newly introduced fields, particularly sensitive fields such as role or permission attributes, from being unintentionally accepted.
 - Passwords consisting entirely of whitespace are rejected as a business-level validation rule. However, leading, trailing, and internal whitespace in otherwise valid passwords are preserved without trimming, ensuring that the original password is hashed and verified consistently.
 
@@ -25,7 +25,7 @@
 #### Error Handling
 - Maps recognized PostgreSQL constraint violations to HTTP 409 Conflict using their SQLSTATE codes and constraint names rather than matching error message text, which may vary across PostgreSQL versions or configurations. Returns application-defined messages instead of exposing raw PostgreSQL error messages to clients.
 - Implements a custom AppError class extending JavaScript's built-in Error class to represent expected application errors with explicitly defined HTTP status codes and client-safe messages. Uses instanceof AppError to distinguish application-defined errors from arbitrary errors rather than blindly trusting the status property of any error object.
-- Handles malformed JSON requests by checking for the parser error type entity.parse.failed and returning HTTP 400 Bad Request.
+- Handles malformed JSON request bodies with 400 Bad Request (entity.parse.failed) and oversized request bodies with 413 Payload Too Large (entity.too.large). The handler identifies these errors using err.type instead of matching error-message text because type is a structured error identifier and does not depend on the wording of the message. The response for oversized requests uses a generic message, Request body is too large, to avoid exposing the configured size limit or coupling the API response to an internal configuration value.
 - Returns a generic HTTP 500 Internal Server Error response for unrecognized errors without exposing raw exception details to clients, preventing information leakage about the backend implementation, file paths, database tables, and SQL queries.
 
 #### Known Limitations
