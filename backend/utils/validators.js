@@ -1,3 +1,4 @@
+import { MIN_PASSWORD_LENGTH, BCRYPT_MAX_PASSWORD_BYTES } from "../constants";
 export const isMissing = (value) => {
     return (
         value === undefined ||
@@ -25,9 +26,6 @@ export const validateString = (value, fieldName) => {
     return { valid: true };
 };
 
-const MIN_PASSWORD_LENGTH = 8;
-const MAX_PASSWORD_BYTES = 72;
-
 export const validatePassword = (password) => {
     if ([...password].length < MIN_PASSWORD_LENGTH) {
         return {
@@ -36,7 +34,7 @@ export const validatePassword = (password) => {
         };
     }
 
-    if (Buffer.byteLength(password, 'utf8') > MAX_PASSWORD_BYTES) {
+    if (Buffer.byteLength(password, 'utf8') > BCRYPT_MAX_PASSWORD_BYTES) {
         return {
             valid: false,
             message: 'Password must not exceed 72 bytes',

@@ -10,3 +10,14 @@ export const insertUser = async ({ username, email, passwordHash }) => {
 
     return result.rows[0];
 };
+
+export const findUserByEmail = async (email) => {
+    const result = await pool.query(
+        `SELECT id, username, email, password_hash
+         FROM users
+         WHERE LOWER(email) = $1`,
+        [email]
+    );
+
+    return result.rows[0] ?? null;
+};
