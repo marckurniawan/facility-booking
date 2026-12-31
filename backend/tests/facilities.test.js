@@ -2,6 +2,8 @@ import request from 'supertest';
 
 import app from '../app.js';
 import pool from '../db.js';
+import { MAX_POSTGRES_INTEGER } from '../constants.js';
+
 
 const insertFacility = async ({
     name,
@@ -159,19 +161,105 @@ describe('GET /facilities', () => {
 });
 
 describe('GET /facilities/:id', () => {
-    test.todo('returns 200 with the requested active facility');
 
-    test.todo('returns 200 with the requested inactive facility');
+    test('returns 200 with the requested inactive facility', async () => {
+        const targetFacility = await insertFacility({
+            name: 'Inactive Meeting Room',
+            description: 'Temporarily unavailable',
+            location: 'Building B',
+            capacity: 20,
+            status: 'inactive',
+        });
 
-    test.todo('returns 404 when a valid facility ID does not exist');
+        const response = await request(app)
+            .get(`/facilities/${targetFacility.id}`);
 
-    const invalidFacilityIds = ['abc', '0', '-1', '1.5'];
+        expect(response.status).toBe(200);
 
-    for (const id of invalidFacilityIds) {
-        test.todo(`returns 400 for invalid facility ID "${id}"`);
-    }
+        expect(response.body).toStrictEqual({
+            id: targetFacility.id,
+            name: 'Inactive Meeting Room',
+            description: 'Temporarily unavailable',
+            location: 'Building B',
+            capacity: 20,
+            status: 'inactive',
+        });
+    });
 
-    test.todo('returns 400 when the facility ID exceeds the PostgreSQL INTEGER range');
+    test('returns 404 when a valid facility ID does not exist', async () => {
+        const facility = await insertFacility({
+            name: 'Facility to be deleted',
+            description: 'Temporary test facility',
+            location: 'Building A',
+            capacity: 10,
+            status: 'active',
+        });
 
-    test.todo('returns only the public facility fields');
+        await pool.query(
+            'DELETE FROM facilities WHERE id = $1',
+            [facility.id]
+        );
+
+        const response = await request(app)
+            .get(`/facilities/${facility.id}`);
+
+        expect(response.status).toBe(404);
+
+        expect(response.body).toStrictEqual({
+            message: 'Facility not found',
+        });
+    });
+
+    test.each([
+        'abc',
+        '0',
+        '-1',
+        '1.5',
+        String(MAX_POSTGRES_INTEGER + 1),
+    ])(
+        'returns 400 for invalid facility ID "%s"',
+        async (id) => {
+            const response = await request(app)
+                .get(`/facilities/${id}`);
+
+            expect(response.status).toBe(400);
+
+            expect(response.body).toStrictEqual({
+                message: 'Invalid facility ID',
+            });
+        }
+    );
+
+
+    test('returns 200 with the requested active facility', async () => {
+        await insertFacility({
+            name: 'First Facility',
+            description: 'First facility description',
+            location: 'Building A',
+            capacity: 10,
+            status: 'active',
+        });
+
+        const targetFacility = await insertFacility({
+            name: 'Second Facility',
+            description: null,
+            location: 'Building B',
+            capacity: 20,
+            status: 'active',
+        });
+
+        const response = await request(app)
+            .get(`/facilities/${targetFacility.id}`);
+
+        expect(response.status).toBe(200);
+
+        expect(response.body).toStrictEqual({
+            id: targetFacility.id,
+            name: 'Second Facility',
+            description: null,
+            location: 'Building B',
+            capacity: 20,
+            status: 'active',
+        });
+    });
 });
