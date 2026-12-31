@@ -7,7 +7,7 @@ import { authenticateToken } from '../middleware/authenticateToken.js';
 import { errorHandlerMiddleware } from '../middleware/errorHandler.js';
 
 import pool from '../db.js';
-import { MAX_USER_ID } from '../constants.js';
+import { MAX_POSTGRES_INTEGER } from '../constants.js';
 
 const app = express();
 
@@ -71,7 +71,7 @@ describe('authenticateToken middleware', () => {
 
             expectUnauthorizedResponse(response);
         });
-        
+
         test('accepts a lowercase bearer scheme', async () => {
             jest.spyOn(pool, 'query').mockResolvedValue({
                 rows: [
@@ -222,6 +222,27 @@ describe('authenticateToken middleware', () => {
     });
 
     describe('Subject validation', () => {
+        let poolQuerySpy;
+
+        beforeEach(() => {
+            poolQuerySpy = jest
+                .spyOn(pool, 'query')
+                .mockResolvedValue({
+                    rows: [
+                        {
+                            id: 1,
+                            username: 'test_user',
+                            email: 'test@example.com',
+                            role: 'admin',
+                        },
+                    ],
+                });
+        });
+
+        afterEach(() => {
+            poolQuerySpy.mockRestore();
+        });
+        
         test('rejects a token without a sub claim', async () => {
             const token = jwt.sign(
                 {},
@@ -287,7 +308,7 @@ describe('authenticateToken middleware', () => {
 
         test('rejects a sub claim outside the database ID range', async () => {
             const token = jwt.sign(
-                { sub: String(MAX_USER_ID + 1) },
+                { sub: String(MAX_POSTGRES_INTEGER + 1) },
                 process.env.JWT_SECRET,
                 {
                     algorithm: 'HS256',
@@ -337,14 +358,14 @@ describe('authenticateToken middleware', () => {
             const poolQuerySpy = jest.spyOn(pool, 'query').mockResolvedValue({
                 rows: [
                     {
-                        id: MAX_USER_ID,
+                        id: MAX_POSTGRES_INTEGER,
                         role: 'admin',
                     },
                 ],
             });
 
             const token = jwt.sign(
-                { sub: String(MAX_USER_ID) },
+                { sub: String(MAX_POSTGRES_INTEGER) },
                 process.env.JWT_SECRET,
                 {
                     algorithm: 'HS256',
@@ -360,7 +381,7 @@ describe('authenticateToken middleware', () => {
 
             expect(poolQuerySpy).toHaveBeenCalledWith(
                 expect.any(String),
-                [MAX_USER_ID]
+                [MAX_POSTGRES_INTEGER]
             );
         });
     });

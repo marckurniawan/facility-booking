@@ -1,6 +1,6 @@
 import { AppError } from '../utils/AppError.js';
 import jwt from 'jsonwebtoken';
-import { MAX_USER_ID } from '../constants.js';
+import { parsePostgresIntegerId } from '../utils/validators.js';
 import { findUserById } from '../repositories/userRepository.js';
 
 const createUnauthorizedError = () => {
@@ -30,15 +30,11 @@ export const authenticateToken = async (req, res, next) => {
         return next(createUnauthorizedError());
     }
 
-    if (
-        typeof payload?.sub !== 'string' ||
-        !/^[1-9]\d*$/.test(payload.sub) ||
-        BigInt(payload.sub) > BigInt(MAX_USER_ID)
-    ) {
+    const userId = parsePostgresIntegerId(payload?.sub);
+
+    if (userId === null) {
         return next(createUnauthorizedError());
     }
-
-    const userId = Number(payload.sub);
 
     const user = await findUserById(userId);
 

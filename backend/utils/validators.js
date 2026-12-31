@@ -1,4 +1,5 @@
-import { MIN_PASSWORD_LENGTH, BCRYPT_MAX_PASSWORD_BYTES } from "../constants";
+import { MIN_PASSWORD_LENGTH, BCRYPT_MAX_PASSWORD_BYTES, MAX_POSTGRES_INTEGER } from "../constants";
+
 export const isMissing = (value) => {
     return (
         value === undefined ||
@@ -9,10 +10,10 @@ export const isMissing = (value) => {
 
 export const validateEmail = (email) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if(!emailRegex.test(email.trim())){
-            return {valid: false, message: 'Invalid email format'};
-        }
-    return {valid: true};
+    if (!emailRegex.test(email.trim())) {
+        return { valid: false, message: 'Invalid email format' };
+    }
+    return { valid: true };
 }
 
 export const validateString = (value, fieldName) => {
@@ -42,4 +43,24 @@ export const validatePassword = (password) => {
     }
 
     return { valid: true };
+};
+
+export const parsePostgresIntegerId = (value) => {
+    if (
+        typeof value !== 'string' ||
+        !/^[1-9]\d*$/.test(value)
+    ) {
+        return null;
+    }
+
+    const id = Number(value);
+
+    if (
+        !Number.isSafeInteger(id) ||
+        id > MAX_POSTGRES_INTEGER
+    ) {
+        return null;
+    }
+
+    return id;
 };
