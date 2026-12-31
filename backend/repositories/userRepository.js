@@ -21,3 +21,14 @@ export const findUserByEmail = async (email) => {
 
     return result.rows[0] ?? null;
 };
+
+export const findUserById = async (userId) => {
+    const result = await pool.query(
+        `SELECT id, role
+         FROM users
+         WHERE id = $1`,
+        [userId]
+    );
+
+    return result.rows[0] ?? null;
+};
