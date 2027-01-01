@@ -34,6 +34,12 @@ CREATE TABLE facilities (
         CHECK (status IN ('active', 'inactive'))
 );
 
+CREATE UNIQUE INDEX facilities_name_location_unique_idx
+ON facilities (
+    LOWER(BTRIM(name)),
+    LOWER(BTRIM(location))
+);
+
 CREATE TABLE bookings (
     id SERIAL PRIMARY KEY,
     facility_id INTEGER NOT NULL,

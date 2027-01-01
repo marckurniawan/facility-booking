@@ -57,7 +57,7 @@ describe('GET /facilities', () => {
 
         const betaOlder = await insertFacility({
             name: 'Beta Room',
-            location: 'Building B',
+            location: 'Building A',
             capacity: 20,
         });
 
